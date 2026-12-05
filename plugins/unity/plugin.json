@@ -1,0 +1,9 @@
+{
+  "id": "unity",
+  "title": "Unity runtime",
+  "version": "1.0.0",
+  "api": 1,
+  "kind": "runtime",
+  "description": "Play characters in Unity 6 (URP) with the LitheCharacter component (experimental). Adds the \"unity\" export format, which writes a character into a Unity project and can copy the package in with it.",
+  "main": "index.cjs"
+}

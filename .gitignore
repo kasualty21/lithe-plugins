@@ -1,0 +1,9 @@
+node_modules/
+dist/
+out/
+# The Lithe checkout plugins build against (a link or a clone; see README).
+/lithe
+bin/
+obj/
+*.user
+.vs/

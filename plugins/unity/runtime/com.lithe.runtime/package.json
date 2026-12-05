@@ -1,0 +1,21 @@
+{
+  "name": "com.lithe.runtime",
+  "version": "0.1.0",
+  "displayName": "Lithe Runtime",
+  "description": "Plays Lithe 2D characters (.l2d.json exports: bones, meshes, constraints, physics, expressions, clips) in Unity 6 with the Universal Render Pipeline.",
+  "unity": "6000.0",
+  "license": "MIT",
+  "keywords": ["lithe", "2d", "animation", "rigging", "character"],
+  "dependencies": {
+    "com.unity.render-pipelines.universal": "17.0.3",
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.unity.modules.unitywebrequest": "1.0.0"
+  },
+  "samples": [
+    {
+      "displayName": "Basic Demo",
+      "description": "A script that loads a character from StreamingAssets, plays a clip, drives a parameter and reacts to taps.",
+      "path": "Samples~/BasicDemo"
+    }
+  ]
+}

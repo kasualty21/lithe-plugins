@@ -1,0 +1,5 @@
+# dotnet build output of the verification tools
+bin/
+obj/
+*.user
+.vs/

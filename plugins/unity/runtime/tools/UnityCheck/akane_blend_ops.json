@@ -1,0 +1,10 @@
+[
+  {"op":"set-layer","name":"blush","blend":"multiply"},
+  {"op":"set-layer","name":"streamer_r","blend":"additive"},
+  {"op":"set-layer","name":"streamer_l","blend":"screen"},
+  {"op":"set-layer","name":"topwear","blend":"multiply","color":[1,0.8,0.6,0.7]},
+  {"op":"set-layer","name":"handwear_l","blend":"screen"},
+  {"op":"set-layer","name":"bottomwear","color":[0.5,0.9,1,0.8]},
+  {"op":"set-layer","name":"front_hair","blend":"additive","color":[0.6,0.5,1,0.5]},
+  {"op":"set-clip","name":"clip_eye_l","invert":true}
+]

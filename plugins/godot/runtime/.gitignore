@@ -1,0 +1,5 @@
+/demo/.godot/
+/demo/addons/
+/demo/assets/
+/demo/tools/
+*.uid

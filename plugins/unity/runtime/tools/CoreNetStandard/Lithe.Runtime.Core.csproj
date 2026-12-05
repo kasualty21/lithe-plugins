@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Builds the engine-free core exactly as Unity 6 sees it: .NET Standard 2.1, C# 9, no implicit
+    usings, no nullable context. If this builds, the sources contain nothing Unity's compiler
+    profile lacks. The output is not shipped; Unity compiles the same sources from the package.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>Lithe.Runtime.Core</AssemblyName>
+    <RootNamespace>Lithe.Core</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\com.lithe.runtime\Runtime\Core\**\*.cs" LinkBase="Core" />
+  </ItemGroup>
+</Project>

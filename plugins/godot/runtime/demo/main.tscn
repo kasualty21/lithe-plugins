@@ -1,0 +1,24 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://demo.gd" id="1"]
+[ext_resource type="Script" path="res://addons/l2d/l2d_character.gd" id="2"]
+
+[node name="Demo" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Character" type="Node2D" parent="."]
+position = Vector2(311, 20)
+scale = Vector2(0.48, 0.48)
+script = ExtResource("2")
+data_path = "res://assets/akane.l2d.json"
+animation = "idle"
+
+[node name="Panel" type="ScrollContainer" parent="."]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 296.0
+offset_bottom = 784.0
+
+[node name="Controls" type="VBoxContainer" parent="Panel"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 6

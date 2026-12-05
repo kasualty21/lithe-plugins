@@ -1,0 +1,9 @@
+{
+  "id": "godot",
+  "title": "Godot runtime",
+  "version": "1.0.0",
+  "api": 1,
+  "kind": "runtime",
+  "description": "Play characters in Godot 4.2+ with the L2DCharacter addon (experimental). Adds the \"godot\" export format, which writes a character into a Godot project and can copy the addon in with it.",
+  "main": "index.cjs"
+}

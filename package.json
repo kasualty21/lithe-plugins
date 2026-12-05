@@ -1,0 +1,25 @@
+{
+  "name": "lithe-plugins",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Plugins for Lithe: Spine interchange and game mods, Godot and Unity runtimes",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "link-lithe": "node scripts/link-lithe.mjs",
+    "build": "tsx scripts/build.ts",
+    "install-local": "tsx scripts/build.ts --install",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/pngjs": "^6.0.5",
+    "delaunator": "^5.1.0",
+    "esbuild": "^0.28.2",
+    "pngjs": "^7.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
