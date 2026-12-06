@@ -10,6 +10,7 @@ Plugins for [Lithe](https://github.com/kasualty21/lithe), the 2D rigging and ani
 | `adult-scenes` | Adult games and visual novels: scene motion verbs, intensity tiers, censor layers, outfit stages, `scene` game builds and a web runtime helper. [README](plugins/adult-scenes/README.md). |
 | `cast` | Several characters in one scene: compose rigs, scene clips that move everyone, paired motion scripts, hand contact. [README](plugins/cast/README.md). |
 | `pixi` | PixiJS v8 runtime (`LitheCharacter` container) and the `pixi` export format. [README](plugins/pixi/README.md). |
+| `renpy` | Ren'Py 8.1+ runtime: live characters as a `LitheCharacter` displayable (pure-Python port of Lithe's runtime, driven by image attributes) and the `renpy` export format. [README](plugins/renpy/README.md). |
 | `media` | Clips as MP4/WebM (ffmpeg), GIF and APNG (no ffmpeg), and sprite sheets or PNG sequences with TexturePacker JSON. [README](plugins/media/README.md). |
 
 ## Clean-room rule (Spine plugin)

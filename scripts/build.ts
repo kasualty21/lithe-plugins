@@ -93,7 +93,7 @@ for (const id of ids) {
       if (['tools', 'demo', '.gitignore'].includes(name)) continue;
       cpSync(join(src, 'runtime', name), join(out, 'runtime', name), {
         recursive: true,
-        filter: (f) => !/[\\/](bin|obj|\.vs)([\\/]|$)/.test(relative(src, f)),
+        filter: (f) => !/[\\/](bin|obj|\.vs|__pycache__)([\\/]|$)/.test(relative(src, f)),
       });
     }
   }

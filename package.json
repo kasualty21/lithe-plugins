@@ -2,7 +2,7 @@
   "name": "lithe-plugins",
   "private": true,
   "version": "1.0.0",
-  "description": "Plugins for Lithe: Spine interchange and game mods, Godot, Unity and PixiJS runtimes, media export, multi-character scenes",
+  "description": "Plugins for Lithe: Spine interchange and game mods, Godot, Unity, PixiJS and Ren'Py runtimes, media export, multi-character scenes",
   "type": "module",
   "license": "MIT",
   "scripts": {

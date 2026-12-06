@@ -1,0 +1,9 @@
+{
+  "id": "renpy",
+  "title": "Ren'Py runtime",
+  "version": "0.1.0",
+  "api": 1,
+  "kind": "runtime",
+  "description": "Play characters in Ren'Py 8.1+ visual novels with the LitheCharacter displayable: live skinned meshes with clips, crossfades, expressions, parameters, skins, physics, events and taps, driven by image attributes (show hero wave happy). Adds the \"renpy\" export format, which writes a character into a Ren'Py project and can copy the runtime in with it.",
+  "main": "index.cjs"
+}
