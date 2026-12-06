@@ -260,8 +260,8 @@ def compare(a, b, path, errors, tol=TOL):
 
 
 def _tsx():
-    local = os.path.join(PLUGINS_ROOT, 'node_modules', '.bin', 'tsx')
-    return [local] if os.path.exists(local) else ['npx', 'tsx']
+    local = os.path.join(PLUGINS_ROOT, 'node_modules', '.bin', 'tsx.cmd' if os.name == 'nt' else 'tsx')
+    return [local] if os.path.exists(local) else ['npx.cmd' if os.name == 'nt' else 'npx', 'tsx']
 
 
 class ConstraintParityTest(unittest.TestCase):

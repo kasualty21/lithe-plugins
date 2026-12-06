@@ -16,7 +16,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 LITHE = os.path.join(ROOT, 'lithe')
-TSX = os.path.join(ROOT, 'node_modules', '.bin', 'tsx')
+TSX = os.path.join(ROOT, 'node_modules', '.bin', 'tsx.cmd' if os.name == 'nt' else 'tsx')
 PROJECTS = os.path.join(LITHE, 'public', 'projects')
 
 _built = {}
