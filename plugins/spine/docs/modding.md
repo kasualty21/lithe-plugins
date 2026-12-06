@@ -13,7 +13,8 @@ The output has the same file names and format as the original, so it can replace
 game's mod folder.
 
 Supported input: Spine **binary `.skel` 4.0 / 4.1** and **JSON 4.1 / 4.2**, each with its `.atlas`
-and page PNGs. Need a 4.1 mod in a 4.2 game? Convert the result with `lithe spine-convert` afterwards.
+and page PNGs, or a **Unity asset bundle** that holds them (see [Unity bundles](#unity-asset-bundles)).
+Need a 4.1 mod in a 4.2 game? Convert the result with `lithe spine-convert` afterwards.
 
 ## The loop
 
@@ -51,6 +52,41 @@ an exact copy of the originals.**
 4. Click **Build**. Leave the folder empty for the project's `mod/out` folder.
 
 The Studio guide describes each control: [Studio: Mod](studio.md#mod).
+
+## Unity asset bundles
+
+Unity games (NIKKE among them) ship each character as a Unity asset bundle: one file, often with no
+extension, holding the skeleton and atlas as text assets and the pages as textures. Mod managers
+share mods the same way. Give `mod open` the bundle itself:
+
+```sh
+lithe mod open "mods/c016_01_cover_Rapi-RedFlavor/c016_01_cover_Rapi-RedFlavor" --out mods/rapi
+#   ... edit mods/rapi ...
+lithe mod build mods/rapi --out mods/rapi_out    # writes mods/rapi_out/c016_01_cover_Rapi-RedFlavor
+```
+
+- `mod open` finds the one Spine skeleton (`*.skel` / `*.json` text asset), its atlas, and the
+  texture for each atlas page, then opens them as usual. The bundle itself is kept in
+  `mod/base/bundle/`, and `mod/mod.json` records which objects the build replaces.
+- `mod build` builds the Spine files, then writes a copy of the original bundle with only the
+  skeleton, atlas and the pages that changed replaced. It has the same name, so it drops into the
+  mod manager's folder in place of the original. **With no edits it is the original file, byte for
+  byte.**
+- Changed pages are stored as uncompressed RGBA32, whatever format the original used, so the bundle
+  grows. Pages you did not touch keep their original format.
+- Edited images must stay within their original size and trimmed area. A bundle cannot take an
+  added atlas page, so a build that would need one stops and says which images. `mod status` warns
+  about it first.
+- Some mod tools append a few dozen bytes after a bundle's end. A changed bundle is written without
+  them; mod managers load bundles that lack them.
+- Tested on NIKKE bundles (Unity 2021.3: bundle format 8, serialized format 22, LZ4, RGBA32 and BC7
+  textures). Written to also read bundle formats 6 and 7, serialized formats 17 to 21 built with type
+  trees, and textures in ARGB32, BGRA32, RGB24, Alpha8, RGB565, (A)RGBA4444, DXT1 and DXT5, but
+  untested there. LZMA bundles and other texture formats are refused with a message saying so.
+- Encrypted bundles, which some games ship, are not read (`mod open` says the file has no UnityFS
+  header). Decrypt them first with the game's own tools or your mod manager.
+
+`l2d import` does not take bundles; use `mod open`.
 
 ## Why not just export?
 
@@ -123,6 +159,10 @@ constraints, including Spine physics, stay as they were.
   - **No edits:** all 70 corpus skeletons (4.0 / 4.1 `.skel`) build byte for byte.
   - **With edits:** the corpus was also built with a repaint, an edited key, a new attachment, a new
     slot, a new bone, a new skin and a mesh edit. Only the edited parts differed.
+
+  - **Unity bundles:** every one of 196 Spine bundles in a NIKKE mod collection opens, and builds
+    byte for byte without edits. Repaints of RGBA32 and BC7 pages and an edited key were rebuilt and
+    read back with Lithe's own reader; no rebuilt bundle has been loaded in the game yet.
 
   Try the build in the game before sharing it.
 - **Renaming** an imported layer, skin, clip or bone counts as a remove plus an add, which changes a

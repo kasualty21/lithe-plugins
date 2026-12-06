@@ -281,7 +281,10 @@ export function convertCurve(curve: SpineCurve, t0: number, v0: number, t1: numb
   const cx1 = clamp01((curve[0] - t0) / dt);
   const cx2 = clamp01((curve[2] - t0) / dt);
   if (Math.abs(dv) < 1e-12) return [cx1, 0, cx2, 1];
-  return [cx1, (curve[1] - v0) / dv, cx2, (curve[3] - v0) / dv];
+  // A nearly flat segment whose handles leave its value range normalises to huge numbers; its
+  // bulge is a tiny fraction of a unit either way, so cap the handles.
+  const y = (c: number) => { const v = (c - v0) / dv; return Number.isFinite(v) ? Math.max(-1000, Math.min(1000, v)) : 0; };
+  return [cx1, y(curve[1]), cx2, y(curve[3])];
 }
 
 /** Deform curves are already normalised (time and value as 0..1 fractions of the segment): pass through, clamping x. */

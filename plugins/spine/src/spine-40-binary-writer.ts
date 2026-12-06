@@ -444,7 +444,7 @@ export function writeSpineBinary(doc: SpineDocument, opts: WriteSpineBinaryOptio
     for (const [, slots] of attachmentTimelines) for (const [, atts] of slots) out.count += atts.length;
     if (draworder.length) out.count++;
     if (eventKeys.length) out.count++;
-    body.uint(out.count + (layout?.extraTimelines.get(name) ?? 0));
+    body.uint(Math.max(0, out.count + (layout?.extraTimelines.get(name) ?? 0)));
 
     const slotTypes = v41 ? SLOT_TYPES_41 : SLOT_TYPES_40;
     body.uint(slotGroups.length);

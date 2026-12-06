@@ -92,7 +92,7 @@ Usage:
       help: `l2d mod - edit an existing Spine character and write it back as the game's own files
 
 Usage:
-  l2d mod open <file.skel|file.json> --out <folder> [--atlas <file.atlas>] [--lenient] [--json]
+  l2d mod open <file.skel|file.json|unity bundle> --out <folder> [--atlas <file.atlas>] [--lenient] [--json]
   l2d mod status <folder> [--json]
   l2d mod build <folder> --out <folder> [--json]
 
@@ -108,7 +108,11 @@ Usage:
               become new slots; edited meshes are rebuilt under their original names;
             - skins with image overrides become linked meshes in a Spine skin;
             - only added or changed animations are rewritten; the others stay exactly as they were.
-          With no edits the output is a byte-for-byte copy of the originals.`,
+          With no edits the output is a byte-for-byte copy of the originals.
+
+  A Unity asset bundle (how Unity games such as NIKKE and their mod managers ship a character) opens
+  the same way; build then writes a copy of the bundle under its own name with the edited skeleton,
+  atlas and pages replaced. Edited images must keep their original size (a bundle takes no new pages).`,
       flags: { atlas: 'string' },
       run({ args, values }) {
         const [sub, target] = args;
@@ -248,7 +252,8 @@ spine-import for what maps and what is warned about. --mod opens it as a mod pro
       definition: {
         name: 'mod',
         description:
-          'Mod an existing game character (Spine .skel 4.0/4.1 or .json 4.1/4.2 + atlas). action "open": import it as a Lithe project ' +
+          'Mod an existing game character (Spine .skel 4.0/4.1 or .json 4.1/4.2 + atlas, or a Unity asset bundle holding them, as NIKKE and its mod managers use; ' +
+          'a bundle builds back into a copy of itself). action "open": import it as a Lithe project ' +
           '(projectDir) that keeps the untouched originals; then edit it with the usual tools (paint_layer or new PNGs for outfits/hair ' +
           'recolours, apply_ops add-layer "<slot>~<name>" for a new attachment in an existing slot, add-skin / set-skin-layer for outfit ' +
           'skins, animate / set-key for clips). action "status": list what a build would change. action "build": write the game\'s own ' +
@@ -258,7 +263,7 @@ spine-import for what maps and what is warned about. --mod opens it as a mod pro
           type: 'object',
           properties: {
             action: { type: 'string', enum: ['open', 'status', 'build'] },
-            skeleton: { type: 'string', description: 'open: the Spine .skel or .json file.' },
+            skeleton: { type: 'string', description: 'open: the Spine .skel or .json file, or a Unity asset bundle.' },
             atlas: { type: 'string', description: 'open: the .atlas (default: next to the skeleton, same name).' },
             projectDir: { type: 'string', description: 'The mod project folder (open: created; must not contain rig.json).' },
             outDir: { type: 'string', description: 'build: folder for the game files.' },

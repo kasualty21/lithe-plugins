@@ -553,7 +553,8 @@ function read(input: Input, doc: Partial<SpineDocument>, enter: (name: string) =
       trailer?.(key);
       keys.push(key);
     }
-    if (beziers !== bezierCount) throw new Error(`Timeline declares ${bezierCount} bezier channels but has ${beziers} (byte ${input.offset})`);
+    // The count only sizes the runtime's curve storage, so files that declare more than they use load.
+    if (beziers > bezierCount) throw new Error(`Timeline declares ${bezierCount} bezier channels but has ${beziers} (byte ${input.offset})`);
     return keys;
   }
 
@@ -693,7 +694,8 @@ function read(input: Input, doc: Partial<SpineDocument>, enter: (name: string) =
             else { key.offset = input.uint(); key.vertices = input.floats(stored); }
             keys.push(key);
           }
-          if (beziers !== bezierCount) throw new Error(`Deform timeline declares ${bezierCount} beziers but has ${beziers} (byte ${input.offset})`);
+          // The count only sizes the runtime's curve storage, so files that declare more than they use load.
+    if (beziers > bezierCount) throw new Error(`Deform timeline declares ${bezierCount} beziers but has ${beziers} (byte ${input.offset})`);
           const deformSlot = nest(nest(anim.deform ??= {}, skinName, () => ({})), slot, () => ({}));
           nest(deformSlot, attName, () => keys);
           deformSlot[attName] = keys;
@@ -739,7 +741,8 @@ function read(input: Input, doc: Partial<SpineDocument>, enter: (name: string) =
     const read = timelines + (orderCount ? 1 : 0) + (eventCount ? 1 : 0);
     // 4.1 files occasionally declare two more timelines than the data holds (seen on single-key colour animations);
     // everything else (bezier counts, exact end of file) still has to agree, so only "more read than declared" is fatal there.
-    if (v41 ? read > declared : read !== declared) {
+    // Some repack tools leave the count at 0; Spine only uses it to size a list, so that loads too.
+    if (v41 ? read > declared && declared !== 0 : read !== declared) {
       throw new Error(`Animation declares ${declared} timelines but ${read} were read (byte ${input.offset})`);
     }
     if (declared !== read) layout.extraTimelines.set(name, declared - read);

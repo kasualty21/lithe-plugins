@@ -24,7 +24,8 @@
  * format documentation only (AGENTS.md clean-room rule).
  */
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { alphaFromRGBA, buildLayerMesh } from '@lithe/core/buildMesh';
@@ -42,6 +43,7 @@ import { constraintTimelines } from './spine-constraint-export';
 import { decodeVertices, extractRegion, resolveDrawOrder, type PixelImage } from './spine-import-math';
 import { importSpineProject, type SpineImportOptions, type SpineProvenance } from './spine-import';
 import { flip, toSpinePoint, type SpineOrigin } from './spine-mapping';
+import { isUnityBundle, patchBundle, readBundleSpine, type BundleRecord } from './spine-bundle';
 
 const { PNG } = createRequire(import.meta.url)('pngjs') as typeof import('pngjs');
 
@@ -79,6 +81,8 @@ export interface ModManifest {
   animations: Record<string, { spine: string; hash: string; parts: Record<string, string> }>;
   /** L2D skin name -> Spine skin name and the skin as imported. */
   skins: Record<string, { spine: string; layers: SkinData['layers'] }>;
+  /** Set when the character came out of a Unity asset bundle: the build writes the bundle back. */
+  bundle?: BundleRecord;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -131,9 +135,16 @@ export interface ModOpenReport {
 
 /** Spine skeleton (.json / .skel) + atlas -> a Lithe project in `outDir` that remembers its originals. */
 export function openMod(skeletonPath: string, outDir: string, options: Omit<SpineImportOptions, 'onProvenance'> = {}): ModOpenReport {
+  const head = new Uint8Array(readFileSync(resolve(skeletonPath)).subarray(0, 16));
+  if (isUnityBundle(head)) return openBundleMod(resolve(skeletonPath), outDir, options);
   const skel = resolve(skeletonPath);
   const atlas = resolve(options.atlas ?? skel.slice(0, skel.length - extname(skel).length) + '.atlas');
-  if (!existsSync(atlas)) throw new Error(`Atlas file not found: ${atlas}`);
+  if (!existsSync(atlas)) {
+    if (!/\.(skel|json)(\.bytes)?$/i.test(skel)) {
+      throw new Error(`${skel} is neither a Spine skeleton (.skel / .json) nor a Unity asset bundle (no UnityFS header). If it is a game bundle, it may be encrypted: decrypt it with the game's or the mod manager's own tools first.`);
+    }
+    throw new Error(`Atlas file not found: ${atlas}`);
+  }
   let prov: SpineProvenance | undefined;
   const report = importSpineProject(skel, outDir, { ...options, atlas, onProvenance: (p) => { prov = p; } });
   if (!prov) throw new Error('the importer gave no provenance');
@@ -190,6 +201,34 @@ export function openMod(skeletonPath: string, outDir: string, options: Omit<Spin
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 1) + '\n');
   report.files.push(manifestPath);
   return { rigPath, manifest: manifestPath, ...report };
+}
+
+/** A Unity asset bundle holding a Spine character -> a mod project whose build writes the bundle back. */
+function openBundleMod(bundlePath: string, outDir: string, options: Omit<SpineImportOptions, 'onProvenance'>): ModOpenReport {
+  const bytes = new Uint8Array(readFileSync(bundlePath));
+  const found = readBundleSpine(bytes);
+  const tmp = mkdtempSync(join(tmpdir(), 'lithe-bundle-'));
+  try {
+    const skel = join(tmp, basename(found.skeleton.name));
+    writeFileSync(skel, found.skeleton.bytes);
+    const atlas = join(tmp, basename(found.atlas.name));
+    writeFileSync(atlas, found.atlas.text);
+    for (const p of found.pages) { mkdirSync(dirname(join(tmp, p.name)), { recursive: true }); writeFileSync(join(tmp, p.name), p.png); }
+    const report = openMod(skel, outDir, { ...options, atlas });
+    const dir = resolve(outDir);
+    const kept = join(dir, MOD_FOLDER, 'base', 'bundle', basename(bundlePath));
+    mkdirSync(dirname(kept), { recursive: true });
+    copyFileSync(bundlePath, kept);
+    report.files.push(kept);
+    const m = JSON.parse(readFileSync(report.manifest, 'utf8')) as ModManifest;
+    m.bundle = { file: basename(bundlePath), ...found.record };
+    writeFileSync(report.manifest, JSON.stringify(m, null, 1) + '\n');
+    report.warnings.push(...found.warnings);
+    if (found.record.trailer) report.warnings.push(`the bundle has ${found.record.trailer} extra byte(s) after its end (some mod tools add them); a build that changes the bundle does not write them back`);
+    return report;
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 }
 
 /** The mod manifest next to a rig, or undefined when the project is not a mod. */
@@ -301,6 +340,8 @@ export function pageHeader(atlasText: string, width: number, height: number): st
 export interface ModBuildOptions {
   /** Compute and report the changes without writing anything. */
   dryRun?: boolean;
+  /** For a mod opened from a Unity bundle: write the Spine files instead of the bundle. */
+  spineFiles?: boolean;
   /** Largest side of an added atlas page. Default: the largest original page side, at least 1024. */
   maxPageSize?: number;
 }
@@ -325,6 +366,7 @@ export function buildMod(projectDir: string, outDir: string | undefined, options
   const m = readModManifest(dir);
   if (!m) throw new Error(`${dir} is not a mod project (no ${MOD_MANIFEST}); start one with "lithe mod open <skeleton> --out <folder>"`);
   if (!options.dryRun && !outDir) throw new Error('buildMod needs an output folder');
+  if (m.bundle && !options.dryRun && !options.spineFiles) return buildBundleMod(dir, m, m.bundle, outDir!, options);
   const rig = readRig(join(dir, 'rig.json'));
   const errors = validateRig(rig).filter((i) => i.level === 'error');
   if (errors.length) throw new Error(`the rig has ${errors.length} error(s):\n${errors.map((e) => `  ${e.path}: ${e.message}`).join('\n')}`);
@@ -697,6 +739,11 @@ export function buildMod(projectDir: string, outDir: string | undefined, options
 
   const texturesChanged = patchedPages.size > 0 || moved.size > 0 || added.size > 0;
   const unchanged = !docChanged && !texturesChanged;
+  if (m.bundle && !options.spineFiles && (moved.size || added.size)) {
+    const why = `${[...moved.keys(), ...added.keys()].map((r) => `"${r}"`).join(', ')} no longer fit${moved.size + added.size === 1 ? 's' : ''} in the original atlas pages, and a Unity bundle can only take the pages it already has; keep edited images within their original size and trim, or build Spine files with spineFiles`;
+    if (!options.dryRun) throw new Error(why);
+    warn(why);
+  }
   const report: ModBuildReport = { changes, warnings, files: [], unchanged };
   if (options.dryRun) return report;
 
@@ -764,6 +811,38 @@ export function buildMod(projectDir: string, outDir: string | undefined, options
     else copyOver(page);
   }
   return report;
+}
+
+/** Build the Spine files, then put the ones that changed into a copy of the original bundle. */
+function buildBundleMod(dir: string, m: ModManifest, record: BundleRecord, outDir: string, options: ModBuildOptions): ModBuildReport {
+  const out = resolve(outDir);
+  const base = join(dir, MOD_FOLDER, 'base');
+  if (out === dir || out === base) throw new Error('the output folder must not be the project or its originals folder');
+  const original = join(base, 'bundle', record.file);
+  if (!existsSync(original)) throw new Error(`the original bundle is missing (${original})`);
+  const tmp = mkdtempSync(join(tmpdir(), 'lithe-bundle-build-'));
+  try {
+    const inner = buildMod(dir, tmp, { ...options, spineFiles: true });
+    const same = (rel: string) => readFileSync(join(tmp, rel)).equals(readFileSync(join(base, rel)));
+    const pages: Record<string, string> = {};
+    for (const p of m.source.pages) if (!same(p)) pages[p] = join(tmp, p);
+    const skeleton = same(m.source.skeleton) ? undefined : new Uint8Array(readFileSync(join(tmp, m.source.skeleton)));
+    const atlas = same(m.source.atlas) ? undefined : readFileSync(join(tmp, m.source.atlas), 'utf8');
+    mkdirSync(out, { recursive: true });
+    const target = join(out, record.file);
+    const report: ModBuildReport = { changes: [...inner.changes], warnings: [...inner.warnings], files: [target], unchanged: inner.unchanged };
+    if (!skeleton && atlas === undefined && !Object.keys(pages).length) {
+      copyFileSync(original, target);
+      return report;
+    }
+    const patched = patchBundle(new Uint8Array(readFileSync(original)), record, { skeleton, atlas, pages });
+    writeFileSync(target, patched.bytes);
+    report.changes.push(...patched.changes);
+    if (record.trailer) report.warnings.push(`the original bundle's ${record.trailer} extra trailing byte(s) were not written back`);
+    return report;
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 }
 
 // ---------------------------------------------------------------------------------------------

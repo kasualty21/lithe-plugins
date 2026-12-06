@@ -4,7 +4,7 @@ Plugins for [Lithe](https://github.com/kasualty21/lithe), the 2D rigging and ani
 
 | Plugin | What it adds |
 |---|---|
-| `spine` | Spine 4.2 export, Spine 4.0-4.2 import, 4.1 <-> 4.2 conversion, and game modding (`mod`). Docs in [`plugins/spine/docs/`](plugins/spine/docs/). |
+| `spine` | Spine 4.2 export, Spine 4.0-4.2 import, 4.1 <-> 4.2 conversion, and game modding (`mod`), including characters in Unity asset bundles. Docs in [`plugins/spine/docs/`](plugins/spine/docs/). |
 | `godot` | Godot 4 runtime addon and the `godot` export format. [README](plugins/godot/README.md). |
 | `unity` | Unity 6 (URP) runtime package and the `unity` export format. [README](plugins/unity/README.md). |
 | `adult-scenes` | Adult games and visual novels: scene motion verbs, intensity tiers, censor layers, outfit stages, `scene` game builds and a web runtime helper. [README](plugins/adult-scenes/README.md). |
@@ -12,7 +12,7 @@ Plugins for [Lithe](https://github.com/kasualty21/lithe), the 2D rigging and ani
 
 ## Clean-room rule (Spine plugin)
 
-The Spine plugin is written strictly from Esoteric Software's public Spine format documentation. **Never consult, copy, or port code from the `spine-runtimes` repository, and never add it as a dependency.** Keep third-party test assets (game skeletons, atlases, pages, renders of them) outside this repo. Tests read them from the environment variables `L2D_SPINE_FIXTURES`, `L2D_SPINE_FIXTURES_41` and `L2D_SPINE_CONVERT_PAIRS` and skip cleanly when they are not set. This project is not affiliated with Esoteric Software.
+The Spine plugin is written strictly from Esoteric Software's public Spine format documentation. **Never consult, copy, or port code from the `spine-runtimes` repository, and never add it as a dependency.** Keep third-party test assets (game skeletons, atlases, pages, renders of them) outside this repo. Tests read them from the environment variables `L2D_SPINE_FIXTURES`, `L2D_SPINE_FIXTURES_41` and `L2D_SPINE_CONVERT_PAIRS` (and Unity bundles from `L2D_UNITY_BUNDLES`) and skip cleanly when they are not set. This project is not affiliated with Esoteric Software.
 
 ## Setup
 

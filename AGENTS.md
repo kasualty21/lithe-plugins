@@ -4,7 +4,7 @@ This repo holds plugins for Lithe (`spine`, `godot`, `unity`, `adult-scenes`, `c
 
 ## Clean-room rule (Spine plugin), read first
 
-Spine code is written strictly from Esoteric Software's public Spine format documentation. **Never consult, copy, or port code from `spine-runtimes`, and never add it as a dependency.** Third-party test assets stay outside the repo; tests read `L2D_SPINE_FIXTURES`, `L2D_SPINE_FIXTURES_41` and `L2D_SPINE_CONVERT_PAIRS` and skip when absent.
+Spine code is written strictly from Esoteric Software's public Spine format documentation. **Never consult, copy, or port code from `spine-runtimes`, and never add it as a dependency.** Third-party test assets stay outside the repo; tests read `L2D_SPINE_FIXTURES`, `L2D_SPINE_FIXTURES_41` and `L2D_SPINE_CONVERT_PAIRS` and skip when absent; Unity bundle tests read a folder of bundles from `L2D_UNITY_BUNDLES`.
 
 ## Rules
 
