@@ -146,7 +146,7 @@ class Args(object):
 
 def export_sample(out):
     rig = os.path.join(ROOT, 'lithe', 'public', 'projects', '2b_layers', 'rig.json')
-    tsx = os.path.join(ROOT, 'node_modules', '.bin', 'tsx')
+    tsx = os.path.join(ROOT, 'node_modules', '.bin', 'tsx.cmd' if os.name == 'nt' else 'tsx')
     subprocess.check_call([tsx, os.path.join(ROOT, 'lithe', 'src', 'cli', 'main.ts'), 'export', rig, '--out', out, '--binary'],
                           cwd=os.path.join(ROOT, 'lithe'), stdout=subprocess.DEVNULL)
     return os.path.join(out, '2b_layers.l2db')
