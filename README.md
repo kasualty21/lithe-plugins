@@ -7,6 +7,8 @@ Plugins for [Lithe](https://github.com/kasualty21/lithe), the 2D rigging and ani
 | `spine` | Spine 4.2 export, Spine 4.0-4.2 import, 4.1 <-> 4.2 conversion, and game modding (`mod`). Docs in [`plugins/spine/docs/`](plugins/spine/docs/). |
 | `godot` | Godot 4 runtime addon and the `godot` export format. [README](plugins/godot/README.md). |
 | `unity` | Unity 6 (URP) runtime package and the `unity` export format. [README](plugins/unity/README.md). |
+| `adult-scenes` | Adult games and visual novels: scene motion verbs, intensity tiers, censor layers, outfit stages, `scene` game builds and a web runtime helper. [README](plugins/adult-scenes/README.md). |
+| `cast` | Several characters in one scene: compose rigs, scene clips that move everyone, paired motion scripts, hand contact. [README](plugins/cast/README.md). |
 
 ## Clean-room rule (Spine plugin)
 

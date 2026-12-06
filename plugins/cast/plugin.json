@@ -1,0 +1,9 @@
+{
+  "id": "cast",
+  "title": "Cast",
+  "version": "0.1.0",
+  "api": 1,
+  "kind": "tool",
+  "description": "Put several characters in one scene: compose their rigs into one project, play clips on all of them at once, write paired motion scripts, and pin one character's hand onto another.",
+  "main": "index.cjs"
+}

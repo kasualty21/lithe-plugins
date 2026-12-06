@@ -1,6 +1,6 @@
 # Lithe plugins: agent manual
 
-This repo holds plugins for Lithe (`spine`, `godot`, `unity`). Plugin mechanics: Lithe's `docs/plugins.md`.
+This repo holds plugins for Lithe (`spine`, `godot`, `unity`, `adult-scenes`, `cast`). Plugin mechanics: Lithe's `docs/plugins.md`.
 
 ## Clean-room rule (Spine plugin), read first
 
@@ -24,3 +24,5 @@ npm run install-local   # build and install into ~/.lithe/plugins
 ```
 
 Release: bump `version` in `plugin.json`, build, upload `dist/release/*` to a GitHub release of this repo (default catalog: `https://github.com/kasualty21/lithe-plugins/releases/latest/download/catalog.json`).
+
+`adult-scenes` ships code only: never commit art, sample characters or renders made for it. Tests use Lithe's own Akane sample. It never carries sexual content involving minors or intimate imagery of real people made without their consent, and never adds features aimed at either.

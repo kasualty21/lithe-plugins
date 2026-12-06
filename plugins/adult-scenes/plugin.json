@@ -1,0 +1,9 @@
+{
+  "id": "adult-scenes",
+  "title": "Adult scenes",
+  "version": "0.1.0",
+  "api": 1,
+  "kind": "tool",
+  "description": "Tools for adult games and visual novels: scene motion verbs (rhythm, impact, breathing and face states, intensity phases), intensity loop tiers a game can switch between live, censor layers with censored and uncensored exports, and outfit stages.",
+  "main": "index.cjs"
+}
