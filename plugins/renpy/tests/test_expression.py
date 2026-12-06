@@ -28,7 +28,7 @@ from lithe.skeleton import Skeleton, skin_mesh  # noqa: E402
 from lithe.warp import WarpEvaluator, eval_warp_at_local, ordered_warps  # noqa: E402
 
 TOL = 1e-4
-LITHE = '/home/user/lithe'
+LITHE = os.path.join(REPO, 'lithe')
 SINK = fixtures.sink_rig()
 AKANE = os.path.join(LITHE, 'public/projects/akane/rig.json')
 TWO_B = os.path.join(LITHE, 'public/projects/2b_layers/rig.json')
@@ -483,7 +483,7 @@ def reference_and_python():
             scen_path = os.path.join(tmp, 'scenario.json')
             with open(scen_path, 'w') as f:
                 json.dump(scenario, f)
-            proc = subprocess.run(['npx', 'tsx', os.path.join(HERE, 'expression.reference.ts'), scen_path],
+            proc = subprocess.run(['npx.cmd' if os.name == 'nt' else 'npx', 'tsx', os.path.join(HERE, 'expression.reference.ts'), scen_path],
                                   cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
             if proc.returncode != 0:
                 raise RuntimeError('reference driver failed:\n' + proc.stderr)

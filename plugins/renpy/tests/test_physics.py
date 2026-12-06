@@ -105,7 +105,7 @@ class PhysicsParityTest(unittest.TestCase):
         with open(spec_path, 'w') as f:
             json.dump(spec, f)
         proc = subprocess.run(
-            ['npx', 'tsx', 'plugins/renpy/tests/physics.reference.ts', spec_path],
+            ['npx.cmd' if os.name == 'nt' else 'npx', 'tsx', 'plugins/renpy/tests/physics.reference.ts', spec_path],
             cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
         if proc.returncode != 0:
             raise RuntimeError('reference failed:\n' + proc.stderr)
