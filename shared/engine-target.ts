@@ -19,6 +19,8 @@ export interface EngineTarget {
   howToLoad(characterFile: string): string;
   /** Things this runtime does not do yet, reported as warnings on every export. */
   limits?: string[];
+  /** Write the binary .l2db (web runtimes) instead of .l2d.json. */
+  binary?: boolean;
 }
 
 const slash = (p: string) => p.split('\\').join('/');
@@ -34,9 +36,9 @@ export function exportForEngine(host: PluginHost, target: EngineTarget, rigPath:
   const project = resolve(outDir);
   const name = host.readRig(rigPath).name.replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/^[._-]+|[._-]+$/g, '') || 'character';
   const rel = slash(target.characterDir(name));
-  // Engine runtimes read the JSON form; the binary .l2db is for the web player.
+  // Engine runtimes read the JSON form; web runtimes read the smaller binary .l2db.
   const result = host.exportProject(rigPath, join(project, rel), {
-    binary: false,
+    binary: target.binary ?? false,
     pretty: options.pretty,
     maxAtlasSize: options.maxAtlasSize,
     atlasScale: options.atlasScale,

@@ -1,6 +1,6 @@
 # Lithe plugins: agent manual
 
-This repo holds plugins for Lithe (`spine`, `godot`, `unity`, `adult-scenes`, `cast`, `media`). Plugin mechanics: Lithe's `docs/plugins.md`.
+This repo holds plugins for Lithe (`spine`, `godot`, `unity`, `adult-scenes`, `cast`, `media`, `pixi`). Plugin mechanics: Lithe's `docs/plugins.md`.
 
 ## Clean-room rule (Spine plugin), read first
 
@@ -9,7 +9,8 @@ Spine code is written strictly from Esoteric Software's public Spine format docu
 ## Rules
 
 - Plugins import Lithe only through `@lithe/*` (resolves to `./lithe/src`) and get host services (`readRig`, `exportProject`, `dir`, `version`) from `activate(host)`. Never reach into Lithe by relative path.
-- Layout per plugin: `plugin.json`, `src/index.ts` (exports `activate(host)`), optional `studio/index.ts` (exports `register(studio)`), `runtime/`, `docs/`, `skills/`.
+- Layout per plugin: `plugin.json`, `src/index.ts` (exports `activate(host)`), optional `studio/index.ts` (exports `register(studio)`), `runtime/`, `runtime-src/`, `docs/`, `skills/`.
+- `runtime-src/*.ts` are browser runtimes: the build bundles each into `runtime/<name>.js` with Lithe's runtime inlined and the packages in `plugin.json` `runtimeExternal` left as imports; `runtime-src/*.d.ts` are copied beside them.
 - Lithe core must never name these plugins' subjects; keep that wording in this repo.
 
 ## Commands

@@ -1,0 +1,10 @@
+{
+  "id": "pixi",
+  "title": "PixiJS runtime",
+  "version": "0.1.0",
+  "api": 1,
+  "kind": "runtime",
+  "description": "Play characters in PixiJS v8 games with the LitheCharacter container: clips, crossfades, expression layers, parameters, skins, physics and taps, as in Lithe's web player. Adds the \"pixi\" export format, which writes a character into a web project and can copy lithe-pixi.js in with it.",
+  "main": "index.cjs",
+  "runtimeExternal": ["pixi.js"]
+}

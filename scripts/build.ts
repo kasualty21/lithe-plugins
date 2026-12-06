@@ -13,6 +13,7 @@ import { build, type Plugin } from 'esbuild';
 import { writeTgz, type ArchiveFile } from '../lithe/src/plugins/archive';
 import { installArchive } from '../lithe/src/plugins/install';
 import type { PluginManifest } from '../lithe/src/plugins/api';
+import { bundleRuntimeSources } from '../shared/runtime-build';
 
 const root = resolve(import.meta.dirname, '..');
 const lithe = join(root, 'lithe');
@@ -96,6 +97,7 @@ for (const id of ids) {
       });
     }
   }
+  await bundleRuntimeSources(src, join(out, 'runtime'), join(lithe, 'src'), (manifest as { runtimeExternal?: string[] }).runtimeExternal ?? []);
   if (existsSync(join(src, 'README.md'))) cpSync(join(src, 'README.md'), join(out, 'README.md'));
 
   const files: ArchiveFile[] = filesUnder(out).map((f) => ({ path: relative(out, f).replace(/\\/g, '/'), data: new Uint8Array(readFileSync(f)) }));

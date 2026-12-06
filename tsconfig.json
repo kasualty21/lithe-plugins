@@ -14,5 +14,5 @@
     "esModuleInterop": true,
     "paths": { "@lithe/*": ["./lithe/src/*"] }
   },
-  "include": ["plugins/*/src", "plugins/*/studio", "shared", "scripts", "test"]
+  "include": ["plugins/*/src", "plugins/*/studio", "plugins/*/runtime-src", "shared", "scripts", "test"]
 }
