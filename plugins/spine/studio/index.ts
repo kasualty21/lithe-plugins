@@ -7,7 +7,7 @@ import type { StudioPluginApi } from '@lithe/app/studioPlugins';
 
 export interface ModStatus {
   mod: boolean;
-  source?: { skeleton: string; atlas: string; spine: string; binary: boolean };
+  source?: { skeleton: string; atlas: string; spine: string; binary: boolean; /** The Unity asset bundle the skeleton came from. */ bundle?: string };
   /** Imported layers: the Spine slot, attachment and skin each came from. */
   layers?: Record<string, { slot: string; attachment: string; skin: string }>;
   changes?: string[];
@@ -80,12 +80,12 @@ export function register(studio: StudioPluginApi): void {
       function render(): void {
         root.replaceChildren();
         if (!status?.mod) {
-          root.append(el('div', 'empty', 'This project is not a mod. To mod a game character, use New from file…, choose its Spine skeleton (.skel or .json) with the .atlas and page PNGs, and tick "Open as a mod".'));
+          root.append(el('div', 'empty', 'This project is not a mod. To mod a game character, use New from file… (or drop the files on the window): choose its Spine skeleton (.skel or .json) with the .atlas and page PNGs and tick "Open as a mod", or choose the Unity asset bundle that holds it.'));
           return;
         }
         const src = status.source;
         const head = el('div', 'insp-head');
-        head.append(el('strong', undefined, `Mod of ${src?.skeleton ?? 'a Spine skeleton'}`));
+        head.append(el('strong', undefined, `Mod of ${src?.bundle ?? src?.skeleton ?? 'a Spine skeleton'}`));
         if (src) head.append(el('span', 'pill', `Spine ${src.spine || '?'} ${src.binary ? 'binary' : 'JSON'}`));
         root.append(head);
         root.append(el('p', 'meta', 'What Build writes into the game\'s files, read from the saved project. Unsaved edits are not included: save first (Ctrl+S).'));
@@ -140,7 +140,9 @@ export function register(studio: StudioPluginApi): void {
         build.onclick = () => { void runBuild(); };
         row.append(build);
         buildBox.append(row);
-        buildBox.append(el('p', 'meta', `Writes ${src ? `${src.skeleton}, ${src.atlas} and the page PNGs` : 'the skeleton, atlas and pages'} under their original names, so they can replace the game's files. Check the result in the game: Lithe's preview does not run Spine physics.`));
+        buildBox.append(el('p', 'meta', src?.bundle
+          ? `Writes ${src.bundle}, a copy of the Unity asset bundle with only the changed skeleton, atlas and pages replaced, so it can replace the original. Edited images must keep their size. Check the result in the game: Lithe's preview does not run Spine physics.`
+          : `Writes ${src ? `${src.skeleton}, ${src.atlas} and the page PNGs` : 'the skeleton, atlas and pages'} under their original names, so they can replace the game's files. Check the result in the game: Lithe's preview does not run Spine physics.`));
         if (lastBuild) {
           buildBox.append(el('p', 'meta', `Built into ${lastBuild.outDir}${lastBuild.unchanged ? ' (no changes: exact copies)' : ''}:`));
           buildBox.append(list(lastBuild.files, 'mod-files'));

@@ -40,7 +40,7 @@ an exact copy of the originals.**
 ## In Studio
 
 1. **New from file…**: choose the skeleton, its `.atlas` and the page PNGs together, and tick **Open
-   as a mod**.
+   as a mod**. For a Unity asset bundle, choose (or drop) the bundle alone.
 2. Edit:
    - **Paint** mode repaints a layer.
    - In the Inspector, **Replace image…** swaps a layer's PNG.
@@ -86,7 +86,10 @@ lithe mod build mods/rapi --out mods/rapi_out    # writes mods/rapi_out/c016_01_
 - Encrypted bundles, which some games ship, are not read (`mod open` says the file has no UnityFS
   header). Decrypt them first with the game's own tools or your mod manager.
 
-`l2d import` does not take bundles; use `mod open`.
+In Studio, drop the bundle on the window or choose it in **New from file…** (the picker shows all
+files, since bundles usually have no extension). A bundle always opens as a mod project, whether or
+not **Open as a mod** is ticked, and the **Mod** tab's **Build** writes the bundle back. `l2d import`
+takes a bundle the same way.
 
 ## Why not just export?
 

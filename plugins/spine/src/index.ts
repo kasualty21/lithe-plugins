@@ -2,12 +2,23 @@
 // conversion, and game mods. Written from the public Spine format documentation only (see AGENTS.md,
 // clean-room rule).
 
+import { closeSync, openSync, readSync } from 'node:fs';
 import { dirname, extname, isAbsolute, join, resolve } from 'node:path';
 import type { LithePlugin, PluginHost } from '@lithe/plugins/api';
 import { exportSpineProject } from './spine-export';
 import { importSpineProject } from './spine-import';
 import { convertSpinePaths } from './spine-convert';
 import { buildMod, openMod, readModManifest } from './spine-mod';
+import { isUnityBundle } from './unity-bundle';
+
+/** Does the file start like a Unity asset bundle? */
+function isBundleFile(path: string): boolean {
+  const fd = openSync(path, 'r');
+  try {
+    const head = new Uint8Array(16);
+    return isUnityBundle(head.subarray(0, readSync(fd, head, 0, 16, 0)));
+  } finally { closeSync(fd); }
+}
 
 const num = (v: unknown, name: string): number | undefined => {
   if (v === undefined) return undefined;
@@ -183,9 +194,11 @@ Usage:
     {
       kind: 'spine',
       label: 'Spine skeleton',
-      accepts: 'a Spine skeleton (.skel / .json with its .atlas)',
+      accepts: 'a Spine skeleton (.skel / .json with its .atlas, or a Unity asset bundle holding one)',
       extensions: ['skel', 'json'],
       companionExtensions: ['atlas'],
+      // Unity asset bundles (how NIKKE and its mod managers ship a character) usually have no extension.
+      magic: ['UnityFS'],
       companionFlag: 'atlas',
       lenientLabel: 'Import shear and bone inheritance Lithe cannot reproduce approximately',
       modLabel: "Open as a mod: keep the game's files and write back only my edits (Mod tab)",
@@ -196,6 +209,7 @@ spine-import for what maps and what is warned about. --mod opens it as a mod pro
 "mod open"): the originals are kept so "mod build" writes the game's files back with only your edits.`,
       // Spine binaries have no magic number, so `.skel` goes by its extension; JSON by content.
       sniff(name, bytes) {
+        if (isUnityBundle(bytes)) return 'main';
         const ext = extname(name).toLowerCase();
         if (ext === '.skel') return 'main';
         if (ext === '.atlas') return 'companion';
@@ -204,7 +218,10 @@ spine-import for what maps and what is warned about. --mod opens it as a mod pro
         return /^\s*\{\s*"skeleton"\s*:/.test(text) || /"spine"\s*:\s*"\d+\.\d+/.test(text) ? 'main' : undefined;
       },
       companionHint: 'is a Spine atlas; import its skeleton (.skel or .json) instead',
-      run: (file, outDir, { companion, ...options }) => importSpineProject(file, outDir, { ...options, atlas: companion }),
+      // A bundle can only be written back through "mod build", so it always opens as a mod project.
+      run: (file, outDir, { companion, ...options }) => (isBundleFile(file)
+        ? openMod(file, outDir, { ...options, atlas: companion })
+        : importSpineProject(file, outDir, { ...options, atlas: companion })),
       runMod: (file, outDir, { companion, ...options }) => openMod(file, outDir, { ...options, atlas: companion }),
     },
   ],
@@ -219,7 +236,7 @@ spine-import for what maps and what is warned about. --mod opens it as a mod pro
         if (!manifest) return { mod: false };
         const layers = Object.fromEntries(Object.entries(manifest.layers)
           .map(([name, l]) => [name, { slot: l.slot, attachment: l.attachment, skin: l.skin }]));
-        const source = { skeleton: manifest.source.skeleton, atlas: manifest.source.atlas, spine: manifest.source.spine, binary: manifest.source.binary };
+        const source = { skeleton: manifest.source.skeleton, atlas: manifest.source.atlas, spine: manifest.source.spine, binary: manifest.source.binary, ...(manifest.bundle ? { bundle: manifest.bundle.file } : {}) };
         try {
           const report = buildMod(dir, undefined, { dryRun: true });
           return { mod: true, source, layers, changes: report.changes, warnings: report.warnings, unchanged: report.unchanged, defaultOut: join(dir, 'mod', 'out') };
