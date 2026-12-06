@@ -1,0 +1,9 @@
+{
+  "id": "media",
+  "title": "Media",
+  "version": "0.1.0",
+  "api": 1,
+  "kind": "tool",
+  "description": "Render clips as video (MP4 and WebM through ffmpeg, GIF and APNG without it) and as sprite sheets or PNG sequences for engines without a Lithe runtime. Adds the video and sprites commands, the \"sprites\" export format and the render_media MCP tool.",
+  "main": "index.cjs"
+}
