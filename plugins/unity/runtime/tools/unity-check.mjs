@@ -3,7 +3,7 @@
  * Runs the package inside a real Unity editor and compares it with the Lithe CLI.
  *
  * Usage (from the repository root):
- *   node runtimes/unity/tools/unity-check.mjs [--unity <editor executable>] [--color-space gamma|linear]
+ *   node plugins/unity/runtime/tools/unity-check.mjs [--unity <editor executable>] [--color-space gamma|linear]
  *        [--msaa 1|2|4|8] [--mipmaps] [--skip-setup] [--skip-export] [--skip-play] [--pose-only]
  *
  * The editor is taken from --unity, else the UNITY (or UNITY_EDITOR) environment variable, else the newest
@@ -25,14 +25,17 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(__dirname, '../../..');
-const outRoot = path.join(repoRoot, 'out', 'unity_compare');
+// The plugin repository, and the Lithe checkout it builds against (LITHE_ROOT, or the ./lithe link).
+const pluginRepo = path.resolve(__dirname, '../../../..');
+const repoRoot = realpathSync(process.env.LITHE_ROOT || path.join(pluginRepo, 'lithe'));
+process.env.LITHE_ROOT = repoRoot;
+const outRoot = path.join(pluginRepo, 'out', 'unity_compare');
 const project = path.join(outRoot, 'UnityProject');
 const packageDir = path.resolve(__dirname, '..', 'com.lithe.runtime');
 const resultDir = path.join(outRoot, 'unity_out');
@@ -52,7 +55,7 @@ for (let i = 2; i < process.argv.length; i++) {
   else if (a === '--mipmaps') opts.mipmaps = true;
   else if (a === '--skip-play') opts.skipPlay = true;
   else if (a === '--help' || a === '-h') {
-    console.log('Usage: node runtimes/unity/tools/unity-check.mjs [--unity <editor executable>] [--color-space gamma|linear] [--msaa <n>] [--mipmaps] [--skip-setup] [--skip-export] [--skip-play] [--pose-only]');
+    console.log('Usage: node plugins/unity/runtime/tools/unity-check.mjs [--unity <editor executable>] [--color-space gamma|linear] [--msaa <n>] [--mipmaps] [--skip-setup] [--skip-export] [--skip-play] [--pose-only]');
     process.exit(0);
   } else {
     console.error(`unknown option ${a}`);

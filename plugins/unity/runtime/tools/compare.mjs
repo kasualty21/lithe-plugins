@@ -3,7 +3,7 @@
  * Unity runtime core vs Lithe CLI / TypeScript runtime comparison runner.
  *
  * Usage (from the repository root):
- *   node runtimes/unity/tools/compare.mjs [--skip-export] [--skip-build] [--only <substring>] [--verbose]
+ *   node plugins/unity/runtime/tools/compare.mjs [--skip-export] [--skip-build] [--only <substring>] [--verbose]
  *
  * What is compared (see compare.md):
  *   pose/cli   `lithe inspect --json` bone world origins  vs  PoseDump --via poser  and  --via player
@@ -20,15 +20,18 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { buildSynthetic } from './synthetic-fixture.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(__dirname, '../../..');
-const outRoot = path.join(repoRoot, 'out', 'unity_compare');
+// The plugin repository, and the Lithe checkout it builds against (LITHE_ROOT, or the ./lithe link).
+const pluginRepo = path.resolve(__dirname, '../../../..');
+const repoRoot = realpathSync(process.env.LITHE_ROOT || path.join(pluginRepo, 'lithe'));
+process.env.LITHE_ROOT = repoRoot;
+const outRoot = path.join(pluginRepo, 'out', 'unity_compare');
 const poseDumpProject = path.join(__dirname, 'PoseDump', 'PoseDump.csproj');
 const coreProject = path.join(__dirname, 'CoreNetStandard', 'Lithe.Runtime.Core.csproj');
 const poseDumpDll = path.join(__dirname, 'PoseDump', 'bin', 'Release', 'net10.0', 'PoseDump.dll');
@@ -47,7 +50,7 @@ function parseArgs(argv) {
     else if (a === '--only' && argv[i + 1]) opts.only = argv[++i];
     else if (a === '--dotnet' && argv[i + 1]) opts.dotnet = argv[++i];
     else if (a === '--help' || a === '-h') {
-      console.log('Usage: node runtimes/unity/tools/compare.mjs [--skip-export] [--skip-build] [--only <substring>] [--verbose] [--dotnet <path>]');
+      console.log('Usage: node plugins/unity/runtime/tools/compare.mjs [--skip-export] [--skip-build] [--only <substring>] [--verbose] [--dotnet <path>]');
       process.exit(0);
     } else {
       console.error(`unknown option ${a}`);

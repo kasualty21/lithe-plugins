@@ -2,7 +2,7 @@
 /**
  * Checks (and with --write, completes) the Unity .meta files of com.lithe.runtime.
  *
- *   node runtimes/unity/tools/check-metas.mjs [--write]
+ *   node plugins/unity/runtime/tools/check-metas.mjs [--write]
  *
  * Every file and folder Unity imports must ship with a .meta holding a fixed GUID, or each
  * project would mint its own and references to the package's scripts and shader would break.
@@ -50,7 +50,7 @@ function walk(dir, inSample) {
           writeFileSync(meta, metaText(rel, isDir));
           written++;
         } else {
-          problems.push(`missing meta: ${rel}${inSample ? ' (run with --write)' : ' (open the package in Unity once: node runtimes/unity/tools/unity-check.mjs)'}`);
+          problems.push(`missing meta: ${rel}${inSample ? ' (run with --write)' : ' (open the package in Unity once: node plugins/unity/runtime/tools/unity-check.mjs)'}`);
         }
       }
       if (existsSync(meta)) {

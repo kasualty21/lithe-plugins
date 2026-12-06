@@ -1,7 +1,8 @@
 /**
  * Reference dump from the canonical TypeScript runtime, in the same JSON shape as PoseDump.
  *
- * It runs the REAL web player (src/runtime/player.ts: L2DPlayer) on an exported `.l2d.json`,
+ * It runs Lithe's REAL web runtime (src/runtime/character.ts: L2DCharacter, the part of L2DPlayer
+ * that is not the canvas) on an exported `.l2d.json`,
  * with a WebGL context that accepts every call and draws nothing, then reads the posed skeleton,
  * the draw list (order, tint, skinned positions) and the clip polygons back out of the player.
  * Nothing here re-implements runtime logic, so a PoseDump mismatch is a porting bug.
@@ -14,8 +15,14 @@
  * This file only reads from src/; it is a test tool, not part of the Unity package.
  */
 import { readFileSync } from 'node:fs';
-import { L2DPlayer } from '../../../src/runtime/player';
-import type { RuntimeData } from '../../../src/runtime/format';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import type { RuntimeData } from '@lithe/runtime/format';
+
+// The Lithe checkout to compare against: compare.mjs sets LITHE_ROOT (default: the repo's ./lithe link).
+const litheRoot = process.env.LITHE_ROOT;
+if (!litheRoot) throw new Error('LITHE_ROOT is not set; run this through compare.mjs');
+const { L2DCharacter } = await import(pathToFileURL(join(litheRoot, 'src', 'runtime', 'character.ts')).href);
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -54,20 +61,16 @@ function bones(player: any, full: boolean): unknown[] {
 
 function draw(player: any): { layers: unknown[]; clips: unknown[] } {
   const clipName = new Map<unknown, string>();
-  for (const [clip, d] of player.clipDraws) clipName.set(d, clip.name);
-  const layers = player.drawLayers.map((gpu: any, i: number) => {
-    const layer = player.layers.find((l: any) => l.gpu === gpu);
-    const clip = player.drawClips[i];
-    return {
-      name: layer.name,
-      tint: Array.from(player.drawTints[i] ?? [1, 1, 1, 1]),
-      blend: player.drawBlends[i] ?? 'normal',
-      clip: clip ? clipName.get(clip) : null,
-      page: layer.mesh.page,
-      positions: Array.from(gpu.positions as Float32Array),
-    };
-  });
-  const clips = [...player.clipDraws].map(([clip, d]: [any, any]) => ({ name: clip.name, invert: !!clip.invert, polygon: Array.from(d.polygon as Float32Array) }));
+  for (const [clip, d] of player.clips) clipName.set(d, clip.name);
+  const layers = player.frameItems.map((item: any) => ({
+    name: item.name,
+    tint: Array.from(item.tint ?? [1, 1, 1, 1]),
+    blend: item.blend ?? 'normal',
+    clip: item.clip ? clipName.get(item.clip) : null,
+    page: item.mesh.page,
+    positions: Array.from(item.positions as Float32Array),
+  }));
+  const clips = [...player.clips].map(([clip, d]: [any, any]) => ({ name: clip.name, invert: !!clip.invert, polygon: Array.from(d.polygon as Float32Array) }));
   return { layers, clips };
 }
 
@@ -89,13 +92,11 @@ function main(): void {
     else positional.push(a);
   }
   const data = JSON.parse(readFileSync(positional[0], 'utf8').replace(/^﻿/, '')) as RuntimeData;
-  const canvas = fakeCanvas(data.width, data.height);
-  const pages = data.atlas.pages.map(() => ({}) as TexImageSource);
 
   if (script !== undefined) {
     const spec = JSON.parse(readFileSync(script, 'utf8'));
     const init = spec.init ?? {};
-    const player: any = new L2DPlayer(canvas, data, pages, { physics, animation: init.animation, skin: init.skin, autoplay: init.autoplay });
+    const player: any = new L2DCharacter(data, { physics, animation: init.animation, skin: init.skin, autoplay: init.autoplay });
     const log: unknown[] = [];
     player.onEvent = (e: any) => log.push({
       type: 'event', name: e.name, int: e.int, float: e.float, string: e.string, audio: e.audio ?? null,
@@ -115,13 +116,12 @@ function main(): void {
         case 'resume': player.resume(); break;
         case 'setSkin': player.setSkin(step.name ?? null); break;
         case 'physics': player.physics = step.value; break;
-        case 'step': for (let k = 0; k < (step.n ?? 1); k++) player.draw(step.dt); break;
-        // The canvas is the rig's own size, so canvas pixels are rig coordinates.
+        case 'step': for (let k = 0; k < (step.n ?? 1); k++) player.update(step.dt); break;
         case 'tap': player.tap(step.x, step.y); break;
         case 'hit': log.push({ type: 'hit', boxes: player.hitTest(step.x, step.y) }); break;
         case 'point': { const p = player.getPoint(step.name); log.push({ type: 'point', value: p ? [p.x, p.y, p.rotation] : null }); break; }
         case 'dump':
-          player.render();
+          player.update(0);
           log.push({ type: 'frame', animation: player.animation ?? null, time: player.time, playing: player.playing, bones: bones(player, true), ...draw(player) });
           break;
         default: throw new Error(`unknown script op "${step.op}"`);
@@ -133,7 +133,7 @@ function main(): void {
 
   const [, animName, timeText] = positional;
   const time = Number(timeText);
-  const player: any = new L2DPlayer(canvas, data, pages, { physics, skin, autoplay: false, animation: animName === '-' ? undefined : animName });
+  const player: any = new L2DCharacter(data, { physics, skin, autoplay: false, animation: animName === '-' ? undefined : animName });
   if (animName === '-') {
     // The web player always starts a clip; drop it to pose the setup pose like `inspect` without --anim.
     player.anim = undefined;
@@ -144,12 +144,12 @@ function main(): void {
   layers.forEach((l, i) => player.setLayer(`cli_${i}`, l.name, { weight: l.weight, mode: l.mode }));
   for (const [name, value] of params) player.setParam(name, value);
   player.seek(time);
-  // A held layer (name:weight:time) keeps its own clock; nothing advances it before render().
+  // A held layer (name:weight:time) keeps its own clock; nothing advances it before the frame is posed.
   layers.forEach((l, i) => {
     if (l.time === undefined) return;
     for (const voice of player.expressionPlayback.slots.get(`cli_${i}`)) voice.time = l.time;
   });
-  player.render();
+  player.update(0);
   const out: Record<string, unknown> = { pose: { animation: animName, time, physics, via: 'L2DPlayer' }, bones: bones(player, full) };
   if (full) Object.assign(out, draw(player));
   process.stdout.write(JSON.stringify(out) + '\n');
