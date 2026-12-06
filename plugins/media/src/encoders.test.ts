@@ -33,7 +33,7 @@ function frames(n: number, w = 23, h = 17, opaque = false): Frame[] {
 
 /** Decode an animation with ffmpeg to straight RGBA frames. */
 function decode(file: string, w: number, h: number): Uint8Array[] {
-  const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-f', 'rawvideo', '-pix_fmt', 'rgba', '-vsync', 'passthrough', '-'], { maxBuffer: 1 << 28 });
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-f', 'rawvideo', '-pix_fmt', 'rgba', '-fps_mode', 'passthrough', '-'], { maxBuffer: 1 << 28 });
   expect(r.stderr.toString()).toBe('');
   const out = r.stdout as Buffer;
   const size = w * h * 4;
