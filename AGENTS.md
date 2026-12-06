@@ -1,6 +1,6 @@
 # Lithe plugins: agent manual
 
-This repo holds plugins for Lithe (`spine`, `godot`, `unity`, `adult-scenes`, `cast`). Plugin mechanics: Lithe's `docs/plugins.md`.
+This repo holds plugins for Lithe (`spine`, `godot`, `unity`, `adult-scenes`, `cast`, `media`). Plugin mechanics: Lithe's `docs/plugins.md`.
 
 ## Clean-room rule (Spine plugin), read first
 
