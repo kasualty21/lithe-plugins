@@ -1,7 +1,7 @@
 {
   "id": "spine",
   "title": "Spine",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "api": 1,
   "kind": "interchange",
   "description": "Export rigs to Spine 4.2 JSON (+ atlas), import Spine 4.1 / 4.2 JSON or 4.0 / 4.1 binary skeletons as new projects, convert Spine skeletons between 4.1 and 4.2, and mod a game's Spine characters.",

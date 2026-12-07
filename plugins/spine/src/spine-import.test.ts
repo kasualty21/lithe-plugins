@@ -375,7 +375,7 @@ describe('animations', () => {
         arm: {
           arm: [
             { time: 0, curve: [0.25, 0.1, 0.75, 0.9] },
-            { time: 1, offset: 1, vertices: [3, 0, 4, 0, 0, 6] },
+            { time: 1, offset: 2, vertices: [3, 0, 4, 0, 0, 6] },
           ],
         },
         head: { other: [{ time: 0, vertices: [1, 1] }] },
@@ -465,6 +465,43 @@ describe('animations', () => {
     const w = report.warnings.join('\n');
     expect(w).toMatch(/skin "alt" skipped/);
     expect(w).toMatch(/slot "head" attachment "other" skipped/);
+  });
+
+  it('handles odd float deform offsets and normalises absolute-time deform bezier curves (4.1 hoverboard pattern)', () => {
+    const { rig } = run((d) => {
+      d.skeleton.spine = '4.1.17';
+      d.animations = {
+        hover: {
+          attachments: {
+            default: {
+              arm: {
+                arm: {
+                  deform: [
+                    // Segment 0: t 0 -> 0.2667, absolute-time ease-in-out [0.25, 0, 0.75, 1]
+                    { time: 0, curve: [0.066675, 0, 0.200025, 1] },
+                    // Odd float offset = 1 skips only v0.dx; flat[0]=4 goes to v0.dy, flat[1..2]=(3,0) go to v1.(dx,dy)
+                    // Segment 1: t 0.2667 -> 1.0, absolute-time ease-in-out [0.25, 0, 0.75, 1]
+                    { time: 0.2667, offset: 1, vertices: [4, 3, 0], curve: [0.450025, 0, 0.816675, 1] },
+                    { time: 1 },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      };
+    });
+    const t = rig.animations[0].deforms![0];
+    // arm bone points straight up (90 deg in Spine): Spine local (dx, dy) -> rig (-dy, -dx).
+    // v0 gets (0, 4) -> (-4, 0); v1 gets (3, 0) -> (0, -3).
+    const o = t.keys[1].offsets;
+    [-4, 0, 0, -3, 0, 0, 0, 0].forEach((want, i) => expect(o[i]).toBeCloseTo(want, 6));
+    const c0 = t.keys[0].curve as [number, number, number, number];
+    const c1 = t.keys[1].curve as [number, number, number, number];
+    [0.25, 0, 0.75, 1].forEach((want, i) => {
+      expect(c0[i]).toBeCloseTo(want, 3);
+      expect(c1[i]).toBeCloseTo(want, 3);
+    });
   });
 
   it('reads deform timelines from the 4.1 / 4.2 `attachments` layout like the 4.0 `deform` layout', () => {

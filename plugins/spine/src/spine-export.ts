@@ -693,7 +693,7 @@ function deformTimelines(
         warnings.push(`Animation "${animName}": deform on layer "${track.layer}" skipped for skin "${v.name}" (mesh has ${b.vertexCount} vertices, track has ${track.keys[0] ? track.keys[0].offsets.length / 2 : 0}).`);
         continue;
       }
-      const keys: Json[] = track.keys.map((k) => {
+      const keys: Json[] = track.keys.map((k, i) => {
         const vertices: number[] = [];
         b.influences.forEach((list, j) => {
           const old = b.order[j];
@@ -704,9 +704,14 @@ function deformTimelines(
             vertices.push(round(m[0] * ox + m[2] * oy, 2), round(flip(m[1] * ox + m[3] * oy), 2));
           }
         });
-        const key: Json = { time: round(k.t, 3), vertices };
-        if (k.curve === 'stepped') key.curve = 'stepped';
-        else if (Array.isArray(k.curve)) key.curve = k.curve.map((c) => round(c, 4));
+        const t0 = round(k.t, 3);
+        const key: Json = { time: t0, vertices };
+        if (i < track.keys.length - 1) {
+          if (k.curve === 'stepped') key.curve = 'stepped';
+          else if (Array.isArray(k.curve)) {
+            key.curve = bezierToAbsolute(k.curve, t0, 0, round(track.keys[i + 1].t, 3), 1).map((c) => round(c, 4));
+          }
+        }
         return key;
       });
       ((out[v.name] ??= {})[track.layer] ??= {})[track.layer] = keys;

@@ -17,7 +17,7 @@ import { imagePathProblem, MAX_MAGNITUDE, nameProblem, validateRig } from '@lith
 import { MAX_FOLLOW_MIX } from '@lithe/core/constraintTracks';
 import { parseSpineAtlas, type SpineAtlasPage, type SpineAtlasRegion } from './spine-atlas';
 import {
-  convertCurve, convertNormalisedCurve, decodeVertices, deformToRig, extractRegion, influencePosition, l2dWeights,
+  convertCurve, decodeVertices, deformToRig, extractRegion, influencePosition, l2dWeights,
   mergeColourChannels, parseChannelCurve, parseColour, parseCurve, regionQuad, resolveDrawOrder, type ChannelKey, type Influence, type PixelImage,
 } from './spine-import-math';
 import { flip, type ConversionReport, type SpineOrigin } from './spine-mapping';
@@ -879,12 +879,16 @@ export function importSpineProject(jsonPath: string, outDir: string, options: Sp
           const infl = layer.decoded.infl;
           const dk = keys.map((k, i) => {
             const flat: number[] = Array.isArray(k.vertices) ? k.vertices : [];
+            const t = numOr(k.time, 0);
             const key: DeformTrack['keys'][number] = {
-              t: numOr(k.time, 0),
-              offsets: deformToRig(infl, flat, 2 * Math.max(0, Math.floor(numOr(k.offset, 0))), world).map((v) => (Math.abs(v) < 1e-9 ? 0 : v)),
+              t,
+              // Spine JSON & binary deform `offset` is already a float index into the flattened
+              // influence array (may be odd when only dx of the first affected influence is 0).
+              offsets: deformToRig(infl, flat, Math.max(0, Math.floor(numOr(k.offset, 0))), world).map((v) => (Math.abs(v) < 1e-9 ? 0 : v)),
             };
             if (i < keys.length - 1) {
-              const curve = convertNormalisedCurve(parseCurve(k));
+              // Spine 4.0+ deform bezier curves store absolute time [t0, t1] on x and mix [0, 1] on y.
+              const curve = convertCurve(parseCurve(k), t, 0, numOr(keys[i + 1].time, 0), 1);
               if (curve !== 'linear') key.curve = curve;
             }
             return key;
