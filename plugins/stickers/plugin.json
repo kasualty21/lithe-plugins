@@ -1,0 +1,10 @@
+{
+  "id": "stickers",
+  "title": "Stickers",
+  "version": "0.1.0",
+  "api": 1,
+  "kind": "tool",
+  "description": "A gallery of cut-outs from your own library (nipples, tattoos, marks, fluids, decals) to drop onto a character: baked into a layer's texture with tone matching and a soft edge, or as a layer of its own that moves with the layer under it. Capture new ones from any picture or rig.",
+  "main": "index.cjs",
+  "studio": "studio.js"
+}

@@ -12,6 +12,7 @@ Plugins for [Lithe](https://github.com/kasualty21/lithe), the 2D rigging and ani
 | `pixi` | PixiJS v8 runtime (`LitheCharacter` container) and the `pixi` export format. [README](plugins/pixi/README.md). |
 | `renpy` | Ren'Py 8.1+ runtime: live characters as a `LitheCharacter` displayable (pure-Python port of Lithe's runtime, driven by image attributes) and the `renpy` export format. [README](plugins/renpy/README.md). |
 | `media` | Clips as MP4/WebM (ffmpeg), GIF and APNG (no ffmpeg), and sprite sheets or PNG sequences with TexturePacker JSON. [README](plugins/media/README.md). |
+| `stickers` | A gallery of cut-outs from your own library (nipples, tattoos, marks, fluids) to drop onto layers: baked in with tone matching and a soft edge, or as a layer that follows. Ships no art. [README](plugins/stickers/README.md). |
 
 ## Clean-room rule (Spine plugin)
 
