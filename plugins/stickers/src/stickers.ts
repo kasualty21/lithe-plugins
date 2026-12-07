@@ -43,6 +43,9 @@ export interface CaptureInput {
   feather?: number;
   /** Anchor in source pixels (default: the ellipse centre, else the crop's centre). */
   anchor?: Vec;
+  /** The surface colour around the feature, [r, g, b], when the cut is tighter than the feature's surroundings
+   *  (a mask already in the PNG): placing matches this to the skin it lands on. Default: read from the cut. */
+  edge?: [number, number, number];
   /** Nipple size in source pixels, kept for mesh rings: { nippleRadius, areola: { rx, ry, angle } }. */
   ring?: StickerMeta['ring'];
   tags?: string[];
@@ -103,7 +106,7 @@ export function captureSticker(host: PluginHost, library: string, input: Capture
   const trimmed = crop(img, bounds);
   const anchor: Vec = [+(anchorSrc[0] - origin[0] - bounds[0]).toFixed(2), +(anchorSrc[1] - origin[1] - bounds[1]).toFixed(2)];
   const meta: StickerMeta = {
-    anchor, source, edge: ring ?? edgeColor(trimmed),
+    anchor, source, edge: input.edge ?? ring ?? edgeColor(trimmed),
     ...(input.tags?.length ? { tags: input.tags } : {}),
     ...(input.note ? { note: input.note } : {}),
     ...(input.ring ? { ring: input.ring } : {}),

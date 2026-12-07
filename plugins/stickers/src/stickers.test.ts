@@ -92,6 +92,9 @@ describe('library and capture', () => {
     expect(readSticker(lib, 'marks/dot').img.width).toBe(s.width);
     expect(() => stickerPath(lib, '../escape')).toThrow();
     expect(() => captureSticker(host, lib, { from: src, id: 'marks/dot', ellipse: [40, 30, 19, 19] })).toThrow(/exists/);
+    // A cut already masked in the PNG records the skin colour it is given, not its own rim.
+    const tight = captureSticker(host, lib, { from: src, id: 'marks/tight', key: 'white', edge: [230, 190, 170] });
+    expect(tight.meta.edge).toEqual([230, 190, 170]);
   });
 
   it('captures from a rig layer texture', () => {

@@ -82,6 +82,7 @@ function captureOf(input: Record<string, unknown>): CaptureInput {
     ellipse: nums(input.ellipse, [4, 5], 'ellipse must be cx,cy,rx,ry[,angle]'),
     layer: str(input.layer), key, feather: num(input.feather, 'feather'),
     anchor: nums(input.anchor, 2, 'anchor must be x,y') as [number, number] | undefined,
+    edge: nums(input.edge, 3, 'edge must be r,g,b') as [number, number, number] | undefined,
     ring, tags: listOf(input.tags), note: str(input.note), replace: bool(input.replace),
   };
 }
@@ -100,7 +101,7 @@ const HELP = `l2d sticker - a gallery of cut-outs (nipples, tattoos, marks, flui
 Usage:
   l2d sticker list [--tags a,b] [--library <dir>] [--json]
   l2d sticker capture <png|rig.json> --name set/name (--rect x,y,w,h | --ellipse cx,cy,rx,ry[,angle])
-                      [--layer <layer>] [--key white|black] [--feather px] [--anchor x,y]
+                      [--layer <layer>] [--key white|black] [--feather px] [--anchor x,y] [--edge r,g,b]
                       [--ring r[,rx,ry[,angle]]] [--tags a,b] [--note text] [--replace]
   l2d sticker place <rig.json> (--sticker set/name --layer <layer> --at x,y | --spec place.json)
                     [--scale s] [--rotate deg] [--flip] [--warp json] [--opacity 0..1] [--feather px] [--tone 0..1]
@@ -114,7 +115,8 @@ each holds its anchor, tags, edge colour and nipple ring. Neither Lithe nor this
   capture  cut a sticker from a PNG (pixels) or a rig (rig pixels: a render of the region, or with
            --layer that layer's own texture). --ellipse keeps an ellipse with a soft edge; --key takes
            a flat white or black backdrop out where it touches the crop's border (a white highlight
-           inside stays). The edge colour is recorded so placing can match skin tone. --ring stores
+           inside stays). The edge colour is recorded so placing can match skin tone; --edge gives it
+           when the PNG's own alpha already cuts tight to the feature (an areola, say). --ring stores
            a nipple's radius and areola (source pixels) so placing can hand mesh-ring targets on.
   place    bake (default): drawn into the layer's texture; several stickers in --spec go in one batch
            from one source image, so a pair is reviewed and lands together. --no-clip lets it reach
@@ -147,7 +149,7 @@ export function activate(host: PluginHost): LithePlugin {
       summary: 'A gallery of cut-outs (nipples, tattoos, marks, fluids) to drop onto layers, baked in or as a layer that follows.',
       help: HELP,
       flags: { library: 'string', tags: 'string', name: 'string', rect: 'string', ellipse: 'string', layer: 'string', key: 'string', feather: 'string',
-        anchor: 'string', ring: 'string', warp: 'string', note: 'string', replace: 'boolean', sticker: 'string', at: 'string', scale: 'string', rotate: 'string',
+        anchor: 'string', edge: 'string', ring: 'string', warp: 'string', note: 'string', replace: 'boolean', sticker: 'string', at: 'string', scale: 'string', rotate: 'string',
         flip: 'boolean', opacity: 'string', tone: 'string', 'no-clip': 'boolean', mode: 'string', blend: 'string', hidden: 'boolean', propose: 'boolean',
         spec: 'string', preview: 'string', 'targets-out': 'string', set: 'string' },
       run({ args, values }) {
@@ -182,7 +184,7 @@ export function activate(host: PluginHost): LithePlugin {
         description:
           'A gallery of cut-outs (nipples, tattoos, marks, fluids, decals) the user keeps in a library folder, to drop onto a layer. ' +
           'action "list": the stickers (id, size, tags, anchor, ring). "capture": cut one from a PNG (pixels) or a rig.json (rig pixels: a render of the region, or "layer"\'s own texture), ' +
-          'with "ellipse" [cx, cy, rx, ry, angle?] and/or "rect", "key" white|black to take a flat backdrop out, "feather", "ring" { nippleRadius, areola: { rx, ry, angle } } for nipples. ' +
+          'with "ellipse" [cx, cy, rx, ry, angle?] and/or "rect", "key" white|black to take a flat backdrop out, "feather", "edge" [r, g, b] (the skin around the feature, when the PNG’s alpha already cuts tight to it), "ring" { nippleRadius, areola: { rx, ry, angle } } for nipples. ' +
           '"place": "placements" [{ sticker, layer, at: [x, y] rig px, scale?, rotate? deg, flip?, warp? { cols, rows, points: [[x, y], ...] } (reshape: control points over the sticker’s own box in its own pixels, row by row, before scale/turn/mirror; at is where the bent anchor lands), opacity?, feather?, tone? 0..1 (default 0.7, match the skin), clip? (default true) }]. ' +
           'mode "bake" (default) paints them into the layers in one batch from one source image (place a matched pair together); "layer" adds each as a layer above its host on the same bones, weighted like the host there, so it follows (toggle, tint, blend "multiply" for ink). ' +
           'propose: true queues it for Studio review (do this unless told to apply); dryRun checks. Results carry warnings (parts outside the layer, clipped) and "rings": mesh-ring targets for nipple stickers.',
@@ -201,6 +203,7 @@ export function activate(host: PluginHost): LithePlugin {
             key: { type: 'string', enum: ['white', 'black', 'none'] },
             feather: { type: 'number' },
             anchor: { type: 'array', items: { type: 'number' } },
+            edge: { type: 'array', items: { type: 'number' }, description: 'capture: [r, g, b] of the skin around the feature.' },
             ring: { type: 'object' },
             note: { type: 'string' },
             replace: { type: 'boolean' },
