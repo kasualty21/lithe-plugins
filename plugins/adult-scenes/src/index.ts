@@ -1,10 +1,11 @@
 // Adult scenes plugin: scene motion verbs, intensity tiers, censor layers, outfit stages and game
 // builds that carry them. Lithe core names none of this; it only asks the plugin what it adds.
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { LithePlugin, PluginHost } from '@lithe/plugins/api';
 import { addCensor, removeCensor } from './censor';
+import { locateNipples, planNipples, projectDirOf, type NippleSpot, type NippleTarget } from './nipples';
 import { readConfig, sceneFile } from './config';
 import { sceneExports } from './exports';
 import { clearHeat, setHeat, type HeatInput } from './heat';
@@ -24,6 +25,36 @@ function parseRect(v: unknown): [number, number, number, number] | undefined {
   if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n)) || parts[2] <= 0 || parts[3] <= 0) return fail('rect must be x,y,width,height in rig pixels');
   return parts as [number, number, number, number];
 }
+
+function parsePoints(v: unknown): [number, number][] | undefined {
+  if (v === undefined) return undefined;
+  const pts = Array.isArray(v) ? v : String(v).split(';').map((p) => p.split(','));
+  const out = pts.map((p) => (Array.isArray(p) ? p : []).map(Number));
+  if (!out.length || out.some((p) => p.length !== 2 || p.some((n) => !Number.isFinite(n)))) return fail('at must be points in rig pixels: x,y or x,y;x,y');
+  return out as [number, number][];
+}
+
+const listOf = (v: unknown): string[] | undefined =>
+  v === undefined ? undefined : Array.isArray(v) ? v.map(String) : String(v).split(',').map((s) => s.trim()).filter(Boolean);
+
+const toTarget = (s: NippleSpot): NippleTarget => ({ layer: s.layer, center: s.center, nippleRadius: s.nippleRadius, areola: { rx: s.areola.rx, ry: s.areola.ry, angle: s.areola.angle } });
+
+/** Nipples to work on: given outright, or the best spot found at each hint. */
+function nippleTargets(host: PluginHost, rigPath: string, input: { targets?: unknown; at?: [number, number][]; layers?: string[]; near?: number }) {
+  if (input.targets !== undefined) {
+    if (!Array.isArray(input.targets) || !input.targets.length) return fail('targets must be a list of { layer, center: [x, y], nippleRadius, areola?: { rx, ry, angle? } }');
+    return { targets: input.targets as NippleTarget[], spots: [] as NippleSpot[] };
+  }
+  if (!input.at) return fail('give "at" (one rig point per nipple, read from a render) or "targets"; finding nipples without hints is unreliable');
+  const spots = locateNipples(host.readRig(resolve(rigPath)), projectDirOf(rigPath), { at: input.at, layers: input.layers, near: input.near });
+  if (spots.length < input.at.length) {
+    const missed = input.at.filter((p) => !spots.some((s) => Math.hypot(s.center[0] - p[0], s.center[1] - p[1]) <= (input.near ?? 40)));
+    return fail(`no areola found near ${missed.map((p) => p.join(',')).join('; ')}: check the point on a render, widen "near", or name the layer in "layers"`);
+  }
+  return { targets: spots.map(toTarget), spots };
+}
+
+const spotLine = (s: NippleSpot) => `${s.layer} at ${s.center.map((v) => v.toFixed(1)).join(',')} nipple r ${s.nippleRadius.toFixed(1)}, areola ${s.areola.rx.toFixed(1)}x${s.areola.ry.toFixed(1)}, ${s.orientation}, confidence ${s.confidence}${s.alternatives?.length ? ` (also: ${s.alternatives.map((a) => `${a.layer} ${a.confidence}`).join(', ')})` : ''}`;
 
 function status(rigPath: string) {
   const config = readConfig(rigPath);
@@ -47,6 +78,9 @@ Usage:
   l2d adult outfits <rig.json> --clear [--json]
   l2d adult heat <rig.json> [--spec <heat.json>] [--parameter heat] [--json]
   l2d adult heat <rig.json> --clear [--json]
+  l2d adult nipples locate <rig.json> [--at x,y;x,y] [--layers a,b] [--near 40] [--json]
+  l2d adult nipples plan|apply <rig.json> (--at x,y;x,y | --targets <targets.json>) [--layers a,b]
+                    [--near 40] [--secondary] [--weight 0.6] [--out ops.json] [--json]
 
   tiers    compiles a scene into intensity tiers, one clip per tier named <scene>@<tier>. The scene
            file is a motion script whose beats may use "$name" values that each tier fills in:
@@ -71,6 +105,14 @@ Usage:
            found by name) each over its own part of the range, and warming the skin layers.
            --spec: { "layers": [ { "layer": "sweat", "from": 0.3, "to": 0.9, "alpha": 1 } ],
                      "tint": { "layers": ["face", "arm_l"], "color": [1, 0.86, 0.84, 1] } }
+  nipples  locate: areolae painted into skin layers (redness above the layer's own skin), as
+           centre, nipple radius and areola ellipse in rig pixels. With --at (points read off a
+           render) the best spot near each point; without, a ranked guess that often picks props.
+           plan: the ops that ring each nipple with vertices and give the triangles over it one
+           bone blend, so it moves as one piece instead of smearing (--out writes them for apply
+           or review). A nipple whose triangles reach the outline on a mesh that cannot be
+           refined is left as it is, with a note. --secondary adds a short positional spring
+           bone per nipple that trails the breast by a few pixels. apply: plan and apply.
 
 Game builds: l2d export <rig.json> --format scene|scene-censored|scene-uncensored --out <folder>
 writes <name>.l2db, the atlas and <name>.scene.json for the plugin's runtime/scene-player.js.`;
@@ -89,7 +131,7 @@ export function activate(host: PluginHost): LithePlugin {
         name: 'adult',
         summary: 'Scenes for adult games: intensity tiers with reactive detail, heat, censor layers, outfit stages (export --format scene for game builds).',
         help: HELP,
-        flags: { cover: 'string', rect: 'string', style: 'string', block: 'string', script: 'string', stages: 'string', spec: 'string', parameter: 'string', clear: 'boolean' },
+        flags: { at: 'string', layers: 'string', near: 'string', targets: 'string', secondary: 'boolean', weight: 'string', out: 'string', cover: 'string', rect: 'string', style: 'string', block: 'string', script: 'string', stages: 'string', spec: 'string', parameter: 'string', clear: 'boolean' },
         run({ args, values }) {
           const [sub, a, b] = args;
           if (sub === 'status') {
@@ -148,6 +190,31 @@ export function activate(host: PluginHost): LithePlugin {
               `heat "${report.parameter}": ${report.layers.map((l) => `${l.layer} ${l.from}-${l.to}`).join(', ') || 'no effect layers'}; tint ${report.tint.layers.join(', ') || 'none'}`,
             ].join('\n') };
           }
+          if (sub === 'nipples') {
+            const rigPath = b ?? fail(`adult nipples ${a ?? '<locate|plan|apply>'} needs a rig.json path`);
+            const at = parsePoints(values.at), layers = listOf(values.layers);
+            const near = values.near === undefined ? undefined : Number(values.near);
+            if (a === 'locate') {
+              const spots = locateNipples(host.readRig(resolve(rigPath)), projectDirOf(rigPath), { at, layers, near });
+              return { report: { spots }, text: spots.length ? spots.map(spotLine).join('\n') : 'no areola found' };
+            }
+            if (a === 'plan' || a === 'apply') {
+              const targetsFile = str(values.targets);
+              const { targets, spots } = nippleTargets(host, rigPath, { targets: targetsFile ? readJson(targetsFile, 'could not read') : undefined, at, layers, near });
+              const plan = planNipples(host, rigPath, targets, { secondary: values.secondary === true, secondaryWeight: values.weight === undefined ? undefined : Number(values.weight) });
+              const out = str(values.out);
+              if (out) writeFileSync(resolve(out), JSON.stringify(plan.ops, null, 2));
+              if (a === 'apply' && plan.ops.length) host.applyOps(resolve(rigPath), plan.ops, { dryRun: values['dry-run'] === true });
+              const report = { ...plan, spots };
+              return { report, text: [
+                ...spots.map((s) => `found ${spotLine(s)}`),
+                ...plan.nipples.map((n) => `${n.layer}${n.side ? ` (${n.side})` : ''} at ${n.center.join(',')}: ${n.status}${n.status === 'rigged' ? `, ${n.ringVertices + n.areolaVertices + n.splitVertices} vertices added, ${n.flattened.length} weighted as one${n.bone ? `, spring bone ${n.bone}` : ''}` : ''}`),
+                ...plan.notes.map((n) => `  note: ${n}`), ...plan.warnings.map((w) => `warning: ${w}`),
+                `${plan.ops.length} ops${a === 'apply' ? (values['dry-run'] ? ' checked (dry run)' : ' applied') : ''}${out ? `, written to ${out}` : ''}`,
+              ].join('\n') };
+            }
+            return fail('adult nipples: use "locate", "plan" or "apply"');
+          }
           return fail(`unknown "adult ${sub ?? ''}"; see "l2d help adult"`);
         },
       },
@@ -161,15 +228,17 @@ export function activate(host: PluginHost): LithePlugin {
             'action "status": what the project has. "tiers": compile a scene (a motion script whose beats use "$name" values) into intensity tier clips <scene>@<tier>; ' +
             'looping tiers last whole strokes at their bpm and get reactive detail at their level (breathing on the tempo, lids, lips, brows, blinks, gaze, head sway; scene.detail false or switches turns it off). "heat": a 0..1 parameter fading in effect layers (blush, sweat, steam, tear) and warming the skin; "heat_clear" removes it. "censor_add": a mosaic or bar copy of a layer inside rect (rig pixels), following its mesh, shown by the "censor" parameter. ' +
             '"censor_remove". "outfits": named stages hiding/showing layers, picked with the "outfit" parameter; the first stage is the setup look. ' +
+            '"nipples_locate": areolae painted into skin layers, as centre, nipple radius and areola ellipse in rig pixels; pass "at" (points read off a render_crop) for the best spot near each, since a guess without hints often picks props. ' +
+            '"nipples_plan": the edit ops that ring each nipple with vertices and give the triangles over it one bone blend so it moves as one piece (give "at" or "targets"; send the ops with propose_ops for review); a nipple whose triangles reach the outline of a mesh that cannot be refined is left, with a note. "secondary": true adds a short positional spring bone per nipple. "nipples_apply": plan and apply. ' +
             'Game builds: export_rig format "scene", "scene-censored" or "scene-uncensored".',
           inputSchema: {
             type: 'object',
             properties: {
-              action: { type: 'string', enum: ['status', 'tiers', 'censor_add', 'censor_remove', 'outfits', 'outfits_clear', 'heat', 'heat_clear'] },
+              action: { type: 'string', enum: ['status', 'tiers', 'censor_add', 'censor_remove', 'outfits', 'outfits_clear', 'heat', 'heat_clear', 'nipples_locate', 'nipples_plan', 'nipples_apply'] },
               rigPath: { type: 'string' },
               scene: { type: 'object', description: 'tiers: { scene, beats, detail?, tiers: [{ name, vars, strokes?, duration?, loop?, then?, beats?, level?, detail? }] }' },
               heat: { type: 'object', description: 'heat: { layers?: [{ layer, from?, to?, alpha? }], tint?: { layers?, color? } } (default: found by name).' },
-              dryRun: { type: 'boolean', description: 'tiers: check and compile without writing.' },
+              dryRun: { type: 'boolean', description: 'tiers / nipples_apply: check without writing.' },
               layer: { type: 'string', description: 'censor_add: the layer to cover. censor_remove: the censor layer.' },
               rect: { type: 'array', items: { type: 'number' }, description: 'censor_add: [x, y, width, height] in rig pixels (default the whole layer).' },
               style: { type: 'string', enum: ['mosaic', 'bar'] },
@@ -177,6 +246,12 @@ export function activate(host: PluginHost): LithePlugin {
               name: { type: 'string', description: 'censor_add: name for the new layer.' },
               stages: { type: 'array', items: { type: 'object' }, description: 'outfits: [{ name, hide?: [layer], show?: [layer] }]; the first is the setup look.' },
               parameter: { type: 'string', description: 'outfits / heat: parameter name (default "outfit" / "heat").' },
+              at: { type: 'array', items: { type: 'array', items: { type: 'number' } }, description: 'nipples_*: one [x, y] setup rig point per nipple, read off a render.' },
+              layers: { type: 'array', items: { type: 'string' }, description: 'nipples_*: only look in these layers (the skin layer the nipple is painted on).' },
+              near: { type: 'number', description: 'nipples_*: how far from each "at" point to look, rig pixels (default 40).' },
+              targets: { type: 'array', items: { type: 'object' }, description: 'nipples_plan / apply: [{ layer, center: [x, y], nippleRadius, areola?: { rx, ry, angle? } }] instead of "at".' },
+              secondary: { type: 'boolean', description: 'nipples_plan / apply: add a positional spring bone per nipple (default false).' },
+              secondaryWeight: { type: 'number', description: 'nipples_*: share of the nipple weight the spring bone takes (default 0.6).' },
             },
             required: ['action', 'rigPath'],
             additionalProperties: false,
@@ -201,6 +276,17 @@ export function activate(host: PluginHost): LithePlugin {
             return jsonResult({ ok: true, ...setHeat(host, rigPath, { ...((args.heat ?? {}) as HeatInput), ...(parameter ? { parameter } : {}) }) });
           }
           if (action === 'heat_clear') return jsonResult({ ok: true, ...clearHeat(host, rigPath) });
+          if (action?.startsWith('nipples_')) {
+            const at = parsePoints(args.at), layers = listOf(args.layers), near = asNumber(args.near, 'near');
+            if (action === 'nipples_locate') return jsonResult({ ok: true, spots: locateNipples(host.readRig(rigPath), projectDirOf(rigPath), { at, layers, near }) });
+            if (action === 'nipples_plan' || action === 'nipples_apply') {
+              const { targets, spots } = nippleTargets(host, rigPath, { targets: args.targets, at, layers, near });
+              const plan = planNipples(host, rigPath, targets, { secondary: asBoolean(args.secondary, 'secondary') === true, secondaryWeight: asNumber(args.secondaryWeight, 'secondaryWeight') });
+              const dryRun = asBoolean(args.dryRun, 'dryRun') === true;
+              if (action === 'nipples_apply' && plan.ops.length) host.applyOps(rigPath, plan.ops, { dryRun });
+              return jsonResult({ ok: true, applied: action === 'nipples_apply' && !dryRun && plan.ops.length > 0, spots, ...plan });
+            }
+          }
           return fail(`unknown action "${action}"`);
         },
       },

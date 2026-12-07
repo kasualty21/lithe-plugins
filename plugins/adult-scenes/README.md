@@ -20,6 +20,9 @@ packages them for a game:
   so it stays on the art in every pose, switched by one parameter. Builds can fix it on or off.
 - **Outfit stages**: named looks (dressed, jacket open...), each hiding or showing layers, picked by
   one parameter.
+- **Nipple sculpting**: finds the areola painted into a skin layer, rings it with mesh vertices and
+  gives it one bone blend, so it stays round instead of smearing when the breast moves; optional
+  small spring per nipple. The `nipple-sculpt` agent skill walks through it with review in Studio.
 - **Game builds** (`export --format scene | scene-censored | scene-uncensored`) and
   `runtime/scene-player.js`, a small helper that drives Lithe's web player from the build's
   `<name>.scene.json`.

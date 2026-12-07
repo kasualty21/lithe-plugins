@@ -139,6 +139,42 @@ lithe adult outfits <rig.json> --clear
 - Hiding clothing shows what is painted under it. Split or paint the body under each garment first
   (the `l2d-part-split` and `l2d-texture-paint` skills).
 
+## Nipples
+
+```
+lithe adult nipples locate <rig.json> [--at x,y;x,y] [--layers body] [--near 40]
+lithe adult nipples plan <rig.json> (--at x,y;x,y | --targets targets.json) [--layers body] [--secondary] [--weight 0.6] [--out ops.json]
+lithe adult nipples apply <rig.json> ... [--dry-run]
+```
+
+MCP: `adult_scenes` actions `nipples_locate`, `nipples_plan`, `nipples_apply` with `at`, `layers`,
+`near`, `targets`, `secondary`, `secondaryWeight`. The agent workflow is the `nipple-sculpt` skill.
+
+- **locate** looks for areolae painted into a layer: pixels redder (R−G) than the layer's own skin,
+  grouped into blobs, with the reddest core taken as the nipple. It returns the centre, nipple
+  radius and areola ellipse in setup rig pixels (through the mesh UVs, so stretched imported
+  textures land where they draw), `front` or `profile`, and a 0–1 confidence (sits on skin, round,
+  redness in the studied 10–90 range, nipple/areola ratio). Give `--at` points read off a render:
+  without them it ranks every red blob and often picks props or pink cloth.
+- **plan** returns edit ops; nothing is written unless you `apply` or send them for review
+  (`propose_ops`). Per nipple:
+  - `bake-mesh` when the layer is still auto-meshed;
+  - `add-vertices`: a centre, a ring at 1.1× the nipple radius and a ring at the areola edge
+    (points outside the mesh or on existing vertices are skipped), then splits of long edges near
+    the nipple. Lithe flips edges after each insert where the image allows, so the rings link up;
+  - `set-weights`: every vertex of the triangles over the nipple gets the bone blend at its centre.
+  - A nipple is **left** as it is, with a note, when its triangles still reach the layer outline or
+    far across the breast. Making it rigid there would notch the silhouette or crack the texture.
+    This happens on coarse imported meshes that are warped at setup.
+  - `--secondary`: a bone `nipple_l` / `nipple_r` under the breast's main bone with a positional
+    spring (strength 400, damping 24, no rotation, clamped to 0.25× the nipple radius) taking
+    `--weight` (default 0.6) of the blend. It trails the breast's simulated motion by at most
+    that clamp.
+- Warnings name `patch_` / `under_` companions and censor copies of the layer, which need the same
+  change.
+- The setup image does not change. The plan only fixes motion; texture is the skill's
+  `paint_layer` step.
+
 ## Game builds
 
 ```
